@@ -11,12 +11,42 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/catering.php';
+require_once __DIR__ . '/../../includes/charts.php';
 require_once __DIR__ . '/../../includes/layout.php';
 
 $pdo = get_pdo();
 $adminUser = require_admin($pdo, 'login.php');
 
 $metrics = get_dashboard_metrics($pdo);
+
+// Live Pie Chart Data: Bookings by Classification
+$classRows = $pdo->query(
+    'SELECT client_classification, COUNT(*) AS total FROM bookings GROUP BY client_classification'
+)->fetchAll();
+$classMap = ['GOVERNMENT' => 0, 'NON_GOVERNMENT' => 0];
+foreach ($classRows as $cr) {
+    $classMap[$cr['client_classification']] = (int) $cr['total'];
+}
+$classificationSlices = [
+    ['label' => 'Government', 'value' => $classMap['GOVERNMENT'], 'color' => '#702D3B', 'display' => (string) $classMap['GOVERNMENT']],
+    ['label' => 'Non-Government', 'value' => $classMap['NON_GOVERNMENT'], 'color' => '#5C8A61', 'display' => (string) $classMap['NON_GOVERNMENT']],
+];
+
+// Live Pie Chart Data: Bookings by Status
+$statusRows = $pdo->query(
+    'SELECT booking_status, COUNT(*) AS total FROM bookings GROUP BY booking_status'
+)->fetchAll();
+$statusMap = ['PENDING' => 0, 'APPROVED' => 0, 'REJECTED' => 0, 'COMPLETED' => 0, 'CANCELLED' => 0];
+foreach ($statusRows as $sr) {
+    $statusMap[$sr['booking_status']] = (int) $sr['total'];
+}
+$statusSlices = [
+    ['label' => 'Pending', 'value' => $statusMap['PENDING'], 'color' => '#D49A2A', 'display' => (string) $statusMap['PENDING']],
+    ['label' => 'Approved', 'value' => $statusMap['APPROVED'], 'color' => '#4E8054', 'display' => (string) $statusMap['APPROVED']],
+    ['label' => 'Completed', 'value' => $statusMap['COMPLETED'], 'color' => '#702D3B', 'display' => (string) $statusMap['COMPLETED']],
+    ['label' => 'Rejected', 'value' => $statusMap['REJECTED'], 'color' => '#B54B5D', 'display' => (string) $statusMap['REJECTED']],
+    ['label' => 'Cancelled', 'value' => $statusMap['CANCELLED'], 'color' => '#777777', 'display' => (string) $statusMap['CANCELLED']],
+];
 
 $recentStmt = $pdo->query(
     'SELECT b.booking_id, b.booking_code, b.client_classification, b.government_department,
@@ -54,6 +84,11 @@ render_admin_header('Dashboard', $adminUser, 'dashboard');
     <div class="stat-label">Revenue</div>
     <div class="stat-value">&#8369;<?= number_format($metrics['total_revenue'], 2) ?></div>
   </div>
+</div>
+
+<div class="dashboard-grid" style="margin-bottom:1.5rem;">
+  <?php render_pie_chart('Bookings by Classification', $classificationSlices, 'No bookings submitted yet.'); ?>
+  <?php render_pie_chart('Bookings by Status', $statusSlices, 'No bookings submitted yet.'); ?>
 </div>
 
 <section class="card" aria-labelledby="recent-bookings-heading">

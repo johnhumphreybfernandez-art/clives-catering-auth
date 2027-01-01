@@ -1,38 +1,27 @@
 /**
- * CLIVES Catering – Public Guest Booking & Category Food Catalog UI
+ * CLIVES Catering – Multi-Step Booking Wizard & Category Food Catalog UI
  */
 
 (function () {
   'use strict';
 
-  // 1. Client Classification Toggle (Government vs Non-Government)
-  var govSection = document.getElementById('gov-fields');
-  var nonGovSection = document.getElementById('nongov-fields');
+  // 1. Classification card highlight (Step 2)
   var classRadios = document.querySelectorAll('input[name="client_classification"]');
   var choiceCards = document.querySelectorAll('.choice-card[data-classification]');
 
   function syncClassificationUI() {
     var selected = document.querySelector('input[name="client_classification"]:checked');
     var value = selected ? selected.value : '';
-
     choiceCards.forEach(function (card) {
       card.classList.toggle('is-selected', card.getAttribute('data-classification') === value);
     });
-
-    if (govSection) {
-      govSection.classList.toggle('is-hidden', value !== 'GOVERNMENT');
-    }
-    if (nonGovSection) {
-      nonGovSection.classList.toggle('is-hidden', value !== 'NON_GOVERNMENT');
-    }
   }
-
   classRadios.forEach(function (radio) {
     radio.addEventListener('change', syncClassificationUI);
   });
   syncClassificationUI();
 
-  // 2. "Other" Government Department Toggle
+  // 2. "Other" Government Department Toggle (Step 3)
   var govDeptSelect = document.getElementById('government_department');
   var govOtherWrap = document.getElementById('gov-other-wrap');
 
@@ -45,12 +34,12 @@
     syncGovOther();
   }
 
-  // 3. "Other" Non-Government Event Type Toggle
+  // 3. "Other" Non-Government Event Type Toggle (Step 4)
   var eventTypeSelect = document.getElementById('event_type');
   var eventOtherWrap = document.getElementById('event-other-wrap');
 
   function syncEventOther() {
-    if (!eventTypeSelect || !eventOtherWrap) return;
+    if (!eventTypeSelect || !eventOtherWrap || eventTypeSelect.tagName !== 'SELECT') return;
     eventOtherWrap.classList.toggle('is-hidden', eventTypeSelect.value !== 'Other');
   }
   if (eventTypeSelect) {
@@ -58,7 +47,7 @@
     syncEventOther();
   }
 
-  // 4. Category-Based Food Catalog Tabs (Jollibee-inspired)
+  // 4. Category-Based Food Catalog Tabs (Step 5)
   var categoryTabs = document.querySelectorAll('.category-tab[data-category]');
   var foodCards = document.querySelectorAll('.food-card[data-category-id]');
 
@@ -78,74 +67,100 @@
     });
   });
 
-  // 5. Food Dish Selection Counter & Card Highlight
+  // 5. Food Dish Selection Counter, Package Limit Enforcement & Card Highlight (Step 5)
   var countEl = document.getElementById('selected-dish-count');
+  var limitBar = document.getElementById('food-limit-bar');
+  var limitWarning = document.getElementById('dish-limit-warning');
+  var maxDishes = limitBar ? (parseInt(limitBar.getAttribute('data-max-dishes') || '0', 10) || 0) : 0;
   var dishCheckboxes = document.querySelectorAll('.food-checkbox');
-  var pkgRadios = document.querySelectorAll('input[name="package_id"]');
-  var paxInput = document.getElementById('guest_count');
 
-  function syncPaxMinimum() {
-    if (!paxInput) return;
-    var selectedPackage = document.querySelector('input[name="package_id"]:checked');
-    var minGuests = selectedPackage ? parseInt(selectedPackage.getAttribute('data-min-guests'), 10) : 10;
-    paxInput.min = String(minGuests > 0 ? minGuests : 10);
-  }
-
-  function syncPackages() {
-    pkgRadios.forEach(function (radio) {
-      var card = radio.closest('.package-card');
-      if (card) {
-        card.classList.toggle('is-selected', radio.checked);
-      }
-    });
-  }
-
-  function syncAutoPackage(count) {
-    var targetName = '';
-    if (count >= 7) {
-      targetName = 'Grand Celebration';
-    } else if (count >= 5) {
-      targetName = 'Executive Banquet';
-    } else if (count >= 3) {
-      targetName = 'Classic Gathering';
-    }
-
-    pkgRadios.forEach(function (radio) {
-      radio.checked = targetName !== '' && radio.getAttribute('data-package-name') === targetName;
-    });
-    syncPackages();
-    syncPaxMinimum();
-  }
-
-  function syncDishSelection() {
+  function syncDishSelection(changedCheckbox) {
     var count = 0;
     dishCheckboxes.forEach(function (cb) {
-      var card = cb.closest('.food-card');
-      if (cb.checked) {
-        count++;
+      if (cb.checked) count++;
+    });
+
+    if (maxDishes > 0 && count > maxDishes && changedCheckbox && changedCheckbox.checked) {
+      changedCheckbox.checked = false;
+      count--;
+      if (limitWarning) {
+        limitWarning.textContent = 'You have reached the maximum of ' + maxDishes + ' dishes for your selected package. Deselect a dish or add more viands in Step 4.';
+        limitWarning.classList.remove('is-hidden');
       }
-      if (card) {
-        card.classList.toggle('is-selected', cb.checked);
+    } else if (limitWarning && count <= maxDishes) {
+      limitWarning.classList.add('is-hidden');
+    }
+
+    dishCheckboxes.forEach(function (cb) {
+      var card = cb.closest('.food-card');
+      if (card) card.classList.toggle('is-selected', cb.checked);
+      if (maxDishes > 0) {
+        cb.disabled = !cb.checked && count >= maxDishes;
       }
     });
+
     if (countEl) {
       countEl.textContent = String(count);
     }
-    syncAutoPackage(count);
   }
-
   dishCheckboxes.forEach(function (cb) {
-    cb.addEventListener('change', syncDishSelection);
-  });
-  syncDishSelection();
-
-  // 6. Package Card Highlight
-  pkgRadios.forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      syncPackages();
-      syncPaxMinimum();
+    cb.addEventListener('change', function () {
+      syncDishSelection(cb);
     });
   });
-  syncPackages();
-  syncPaxMinimum();
+  if (dishCheckboxes.length > 0) {
+    syncDishSelection(null);
+  }
+
+  // 6. Package Selection & Live Price Computation (Step 4)
+  var pkgRadios = document.querySelectorAll('input[name="package_id"]');
+  var guestInput = document.getElementById('guest_count');
+  var viandsInput = document.getElementById('additional_viands');
+  var calcGuestsEl = document.getElementById('calc-guests');
+  var calcBaseEl = document.getElementById('calc-base');
+  var calcViandsEl = document.getElementById('calc-viands');
+  var calcTotalEl = document.getElementById('calc-total');
+
+  function formatPhp(amount) {
+    return '\u20B1' + amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function syncPackagesAndPrice() {
+    var selectedPrice = 0;
+    pkgRadios.forEach(function (radio) {
+      var card = radio.closest('.package-card');
+      if (card) card.classList.toggle('is-selected', radio.checked);
+      if (radio.checked) {
+        selectedPrice = parseFloat(radio.getAttribute('data-price') || '0') || 0;
+      }
+    });
+
+    if (viandsInput && calcBaseEl && calcViandsEl && calcTotalEl) {
+      var guests = guestInput ? (parseInt(guestInput.value || '0', 10) || 0) : 0;
+      var viandRate = parseFloat(viandsInput.getAttribute('data-viand-rate') || '0') || 0;
+      var extraViands = Math.max(0, parseInt(viandsInput.value || '0', 10) || 0);
+
+      var baseTotal = selectedPrice * guests;
+      var viandsTotal = selectedPrice > 0 ? extraViands * viandRate * guests : 0;
+      var grandTotal = baseTotal + viandsTotal;
+
+      if (calcGuestsEl) calcGuestsEl.textContent = guests + ' PAX';
+      calcBaseEl.textContent = formatPhp(baseTotal);
+      calcViandsEl.textContent = formatPhp(viandsTotal);
+      calcTotalEl.textContent = formatPhp(grandTotal);
+    }
+  }
+
+  pkgRadios.forEach(function (radio) {
+    radio.addEventListener('change', syncPackagesAndPrice);
+  });
+  if (guestInput) {
+    guestInput.addEventListener('input', syncPackagesAndPrice);
+  }
+  if (viandsInput) {
+    viandsInput.addEventListener('input', syncPackagesAndPrice);
+  }
+  if (pkgRadios.length > 0) {
+    syncPackagesAndPrice();
+  }
 })();

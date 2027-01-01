@@ -21,6 +21,8 @@ const NON_GOVERNMENT_EVENT_TYPES = [
     'Other',
 ];
 
+const ADDITIONAL_VIAND_RATE_PER_HEAD = 50.00;
+
 /**
  * Fetch active food categories ordered by display_order.
  */
@@ -84,6 +86,7 @@ function create_guest_booking(PDO $pdo, array $input): array
     $eventVenue = trim((string) ($input['event_venue'] ?? ''));
     $guestCount = (int) ($input['guest_count'] ?? 0);
     $packageId = isset($input['package_id']) && $input['package_id'] !== '' ? (int) $input['package_id'] : null;
+    $additionalViands = max(0, (int) ($input['additional_viands'] ?? 0));
     $specialRequests = trim((string) ($input['special_requests'] ?? ''));
 
     $selectedItems = isset($input['food_items']) && is_array($input['food_items'])
@@ -103,8 +106,10 @@ function create_guest_booking(PDO $pdo, array $input): array
         } elseif ($govDept === 'Other' && mb_strlen($govOfficeOther) < 2) {
             $errors['government_office_other'] = 'Please enter the government office name.';
         }
-        $eventType = null;
-        $eventDescOther = null;
+        // Optional event type for Government functions
+        if ($eventType === '') {
+            $eventType = 'Government Function';
+        }
     } elseif ($classification === 'NON_GOVERNMENT') {
         if (!in_array($eventType, NON_GOVERNMENT_EVENT_TYPES, true)) {
             $errors['event_type'] = 'Please select an event type.';
@@ -150,7 +155,7 @@ function create_guest_booking(PDO $pdo, array $input): array
     $totalAmount = 0.00;
     if ($packageId !== null) {
         $pkgCheck = $pdo->prepare(
-            'SELECT package_id, name, min_guests, price_per_head
+            'SELECT package_id, name, min_guests, price_per_head, max_dishes
              FROM catering_packages
              WHERE package_id = :id AND is_active = 1
              LIMIT 1'
@@ -168,7 +173,20 @@ function create_guest_booking(PDO $pdo, array $input): array
                     number_format($minGuests)
                 );
             }
-            $totalAmount = round((float) $pkgRow['price_per_head'] * $guestCount, 2);
+            $maxAllowedDishes = (int) $pkgRow['max_dishes'] + $additionalViands;
+            if (count($selectedItems) > $maxAllowedDishes) {
+                $errors['food_items'] = sprintf(
+                    '%s allows up to %d dish(es) (%d base + %d additional). You selected %d.',
+                    (string) $pkgRow['name'],
+                    $maxAllowedDishes,
+                    (int) $pkgRow['max_dishes'],
+                    $additionalViands,
+                    count($selectedItems)
+                );
+            }
+            $baseTotal = (float) $pkgRow['price_per_head'] * $guestCount;
+            $viandsTotal = $additionalViands * ADDITIONAL_VIAND_RATE_PER_HEAD * $guestCount;
+            $totalAmount = round($baseTotal + $viandsTotal, 2);
         }
     }
 
@@ -184,13 +202,13 @@ function create_guest_booking(PDO $pdo, array $input): array
             'INSERT INTO bookings (
                 booking_code, client_classification, government_department, government_office_other,
                 event_type, event_description_other, client_full_name, contact_number, gmail_address,
-                event_date, event_time, event_venue, guest_count, package_id, total_amount,
-                amount_paid, payment_status, special_requests, booking_status
+                event_date, event_time, event_venue, guest_count, package_id, additional_viands,
+                total_amount, amount_paid, payment_status, special_requests, booking_status
              ) VALUES (
                 :booking_code, :client_classification, :government_department, :government_office_other,
                 :event_type, :event_description_other, :client_full_name, :contact_number, :gmail_address,
-                :event_date, :event_time, :event_venue, :guest_count, :package_id, :total_amount,
-                :amount_paid, :payment_status, :special_requests, :booking_status
+                :event_date, :event_time, :event_venue, :guest_count, :package_id, :additional_viands,
+                :total_amount, :amount_paid, :payment_status, :special_requests, :booking_status
              )'
         );
         $stmt->execute([
@@ -208,6 +226,7 @@ function create_guest_booking(PDO $pdo, array $input): array
             ':event_venue' => $eventVenue,
             ':guest_count' => $guestCount,
             ':package_id' => $packageId,
+            ':additional_viands' => $additionalViands,
             ':total_amount' => $totalAmount,
             ':amount_paid' => 0.00,
             ':payment_status' => 'UNPAID',
@@ -446,4 +465,172 @@ function record_booking_payment(
 function format_status_label(string $status): string
 {
     return ucwords(strtolower(str_replace('_', ' ', $status)));
+}
+
+/**
+ * Compute package + additional viands pricing breakdown.
+ */
+function compute_booking_pricing(PDO $pdo, ?int $packageId, int $guestCount, int $additionalViands): array
+{
+    $package = null;
+    if ($packageId !== null && $packageId > 0) {
+        $stmt = $pdo->prepare(
+            'SELECT package_id, name, description, min_guests, price_per_head, max_dishes
+             FROM catering_packages
+             WHERE package_id = :id AND is_active = 1
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $packageId]);
+        $package = $stmt->fetch() ?: null;
+    }
+
+    $guests = max(0, $guestCount);
+    $extra = max(0, $additionalViands);
+    $pricePerHead = $package ? (float) $package['price_per_head'] : 0.0;
+    $baseTotal = round($pricePerHead * $guests, 2);
+    $viandsTotal = $package ? round($extra * ADDITIONAL_VIAND_RATE_PER_HEAD * $guests, 2) : 0.0;
+    $grandTotal = round($baseTotal + $viandsTotal, 2);
+
+    return [
+        'package' => $package,
+        'price_per_head' => $pricePerHead,
+        'base_total' => $baseTotal,
+        'viands_total' => $viandsTotal,
+        'grand_total' => $grandTotal,
+    ];
+}
+
+/**
+ * Validate a single step (2..6) of the multi-step booking wizard.
+ */
+function validate_wizard_step(PDO $pdo, int $step, array $draft): array
+{
+    $errors = [];
+
+    if ($step === 2) {
+        $classification = strtoupper(trim((string) ($draft['client_classification'] ?? '')));
+        if (!in_array($classification, ['GOVERNMENT', 'NON_GOVERNMENT'], true)) {
+            $errors['client_classification'] = 'Please select Government or Non-Government.';
+        }
+    } elseif ($step === 3) {
+        $classification = strtoupper(trim((string) ($draft['client_classification'] ?? '')));
+        $fullName = trim((string) ($draft['client_full_name'] ?? ''));
+        $contact = trim((string) ($draft['contact_number'] ?? ''));
+        $email = strtolower(trim((string) ($draft['gmail_address'] ?? '')));
+
+        if ($fullName === '' || mb_strlen($fullName) < 2 || mb_strlen($fullName) > 120) {
+            $errors['client_full_name'] = 'Please enter your full name (2 to 120 characters).';
+        }
+        if ($contact === '' || !is_valid_phone($contact)) {
+            $errors['contact_number'] = 'Please enter a valid contact number (7 to 15 digits).';
+        }
+        if ($email === '' || !is_valid_email($email)) {
+            $errors['gmail_address'] = 'Please enter a valid email address.';
+        }
+
+        if ($classification === 'GOVERNMENT') {
+            $dept = trim((string) ($draft['government_department'] ?? ''));
+            $other = trim((string) ($draft['government_office_other'] ?? ''));
+            if (!in_array($dept, GOVERNMENT_DEPARTMENTS, true)) {
+                $errors['government_department'] = 'Please select a government department.';
+            } elseif ($dept === 'Other' && mb_strlen($other) < 2) {
+                $errors['government_office_other'] = 'Please enter the government office name.';
+            }
+        }
+    } elseif ($step === 4) {
+        $classification = strtoupper(trim((string) ($draft['client_classification'] ?? '')));
+        $eventType = trim((string) ($draft['event_type'] ?? ''));
+        $eventOther = trim((string) ($draft['event_description_other'] ?? ''));
+        $eventDate = trim((string) ($draft['event_date'] ?? ''));
+        $eventTime = trim((string) ($draft['event_time'] ?? ''));
+        $eventVenue = trim((string) ($draft['event_venue'] ?? ''));
+
+        if ($classification === 'NON_GOVERNMENT') {
+            if (!in_array($eventType, NON_GOVERNMENT_EVENT_TYPES, true)) {
+                $errors['event_type'] = 'Please select an event type.';
+            } elseif ($eventType === 'Other' && mb_strlen($eventOther) < 2) {
+                $errors['event_description_other'] = 'Please enter a brief event description.';
+            }
+        }
+
+        if ($eventDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $eventDate)) {
+            $errors['event_date'] = 'Please select a valid event date.';
+        }
+        if ($eventTime === '' || mb_strlen($eventTime) > 30) {
+            $errors['event_time'] = 'Please enter the event time.';
+        }
+        if ($eventVenue === '' || mb_strlen($eventVenue) < 3 || mb_strlen($eventVenue) > 255) {
+            $errors['event_venue'] = 'Please enter the event venue or address.';
+        }
+    } elseif ($step === 5) {
+        $packageId = isset($draft['package_id']) && $draft['package_id'] !== '' ? (int) $draft['package_id'] : 0;
+        $guestCount = (int) ($draft['guest_count'] ?? 0);
+
+        if ($guestCount < 10 || $guestCount > 5000) {
+            $errors['guest_count'] = 'Number of guests (PAX) must be between 10 and 5,000.';
+        }
+
+        if ($packageId <= 0) {
+            $errors['package_id'] = 'Please select Package A or Package B.';
+        } else {
+            $chk = $pdo->prepare('SELECT package_id, name, min_guests FROM catering_packages WHERE package_id = :id AND is_active = 1 LIMIT 1');
+            $chk->execute([':id' => $packageId]);
+            $pkgRow = $chk->fetch();
+            if (!$pkgRow) {
+                $errors['package_id'] = 'The selected package is not available.';
+            } elseif ($guestCount >= 10 && $guestCount < (int) $pkgRow['min_guests']) {
+                $errors['guest_count'] = sprintf('%s requires at least %d PAX.', (string) $pkgRow['name'], (int) $pkgRow['min_guests']);
+            }
+        }
+    } elseif ($step === 6) {
+        $items = isset($draft['food_items']) && is_array($draft['food_items'])
+            ? array_filter(array_map('intval', $draft['food_items']), static fn (int $id): bool => $id > 0)
+            : [];
+        if (empty($items)) {
+            $errors['food_items'] = 'Please select at least one dish from the food catalog.';
+        } else {
+            $limit = get_allowed_dish_limit($pdo, $draft);
+            if ($limit !== null && count($items) > $limit['total_allowed']) {
+                $errors['food_items'] = sprintf(
+                    '%s allows up to %d dish(es) (%d included + %d additional viands). You selected %d. Please remove %d dish(es) or add more viands in Step 5.',
+                    $limit['package_name'],
+                    $limit['total_allowed'],
+                    $limit['max_dishes'],
+                    $limit['additional_viands'],
+                    count($items),
+                    count($items) - $limit['total_allowed']
+                );
+            }
+        }
+    }
+
+    return $errors;
+}
+
+/**
+ * Return the dish selection limit based on the selected package + additional viands.
+ */
+function get_allowed_dish_limit(PDO $pdo, array $draft): ?array
+{
+    $packageId = isset($draft['package_id']) && $draft['package_id'] !== '' ? (int) $draft['package_id'] : 0;
+    if ($packageId <= 0) {
+        return null;
+    }
+
+    $stmt = $pdo->prepare('SELECT name, max_dishes FROM catering_packages WHERE package_id = :id AND is_active = 1 LIMIT 1');
+    $stmt->execute([':id' => $packageId]);
+    $pkg = $stmt->fetch();
+    if (!$pkg) {
+        return null;
+    }
+
+    $baseMax = (int) $pkg['max_dishes'];
+    $extra = max(0, (int) ($draft['additional_viands'] ?? 0));
+
+    return [
+        'package_name' => (string) $pkg['name'],
+        'max_dishes' => $baseMax,
+        'additional_viands' => $extra,
+        'total_allowed' => $baseMax + $extra,
+    ];
 }

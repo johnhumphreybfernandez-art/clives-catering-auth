@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS `food_items` (
   `is_available` TINYINT(1) NOT NULL DEFAULT 1,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`item_id`),
+  UNIQUE KEY `uq_food_items_cat_name` (`category_id`, `name`),
   KEY `idx_food_items_category` (`category_id`, `is_available`),
   CONSTRAINT `fk_food_items_category`
     FOREIGN KEY (`category_id`) REFERENCES `food_categories` (`category_id`)
@@ -130,6 +131,7 @@ CREATE TABLE IF NOT EXISTS `bookings` (
   `event_venue` VARCHAR(255) NOT NULL,
   `guest_count` INT UNSIGNED NOT NULL,
   `package_id` INT UNSIGNED NULL DEFAULT NULL,
+  `additional_viands` INT UNSIGNED NOT NULL DEFAULT 0,
   `total_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `amount_paid` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `payment_status` ENUM('UNPAID', 'PARTIALLY_PAID', 'FULLY_PAID') NOT NULL DEFAULT 'UNPAID',
@@ -188,10 +190,16 @@ CREATE TABLE IF NOT EXISTS `payments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- Seed Official CLIVES Menu (Chicken Category) & Starter Packages
+-- Seed Official CLIVES 7 Food Categories & Packages (Package A / Package B)
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO `food_categories` (`category_id`, `name`, `description`, `display_order`, `is_active`)
-VALUES (1, 'CHICKEN', 'Signature CLIVES Catering poultry entrees', 1, 1);
+INSERT IGNORE INTO `food_categories` (`category_id`, `name`, `description`, `display_order`, `is_active`) VALUES
+(1, 'CHICKEN', 'Signature CLIVES Catering poultry entrees', 1, 1),
+(2, 'SEAFOOD', 'Fresh seafood specialties prepared for banquets', 2, 1),
+(3, 'PORK', 'Savory pork classics for all occasions', 3, 1),
+(4, 'NOODLES', 'Traditional Filipino and banquet noodle dishes', 4, 1),
+(5, 'BEEF', 'Tender slow-cooked and roasted beef entrees', 5, 1),
+(6, 'VEGETABLES', 'Fresh garden vegetable dishes and sides', 6, 1),
+(7, 'DESSERTS', 'Sweet endings and classic Filipino desserts', 7, 1);
 
 INSERT IGNORE INTO `food_items` (`category_id`, `name`, `description`, `is_available`) VALUES
 (1, 'Chicken Cordon Bleu', 'Breaded chicken breast stuffed with ham and cheese.', 1),
@@ -200,9 +208,25 @@ INSERT IGNORE INTO `food_items` (`category_id`, `name`, `description`, `is_avail
 (1, 'Garlic Chicken', 'Golden pan-roasted chicken infused with aromatic garlic.', 1),
 (1, 'Curried Chicken with Sweet or Spicy Chutney', 'Slow-simmered chicken curry paired with house chutney.', 1),
 (1, 'Chicken Caldereta', 'Classic Filipino-style tomato stewed chicken with vegetables.', 1),
-(1, 'Chicken Lollipop', 'Crispy seasoned drumettes ideal for banquets and parties.', 1);
+(1, 'Chicken Lollipop', 'Crispy seasoned drumettes ideal for banquets and parties.', 1),
+(2, 'Sweet and Sour Fish Fillet', 'Crispy fish fillet tossed in tangy sweet and sour glaze.', 1),
+(2, 'Fish Fillet with Tartar Sauce', 'Golden breaded fish fillet served with creamy tartar dip.', 1),
+(2, 'Buttered Garlic Shrimp', 'Succulent shrimp sauteed in rich garlic butter.', 1),
+(3, 'Pork Humba', 'Braised pork belly simmered in soy, vinegar, and spices.', 1),
+(3, 'Sweet and Sour Pork', 'Crispy pork chunks in classic pineapple sweet and sour sauce.', 1),
+(3, 'Pork Menudo', 'Traditional pork stew with liver, potatoes, and bell peppers.', 1),
+(4, 'Pancit Bam-I', 'Cebuano-style stir-fried canton and sotanghon noodles.', 1),
+(4, 'Pancit Guisado', 'Classic stir-fried noodles with vegetables and meat.', 1),
+(4, 'Baked Macaroni', 'Creamy meat-sauce macaroni topped with melted cheese.', 1),
+(5, 'Beef Caldereta', 'Tender beef chunks slow-cooked in rich tomato peanut sauce.', 1),
+(5, 'Beef with Broccoli', 'Sliced beef stir-fried with crisp broccoli florets.', 1),
+(5, 'Roast Beef with Mushroom Sauce', 'Oven-roasted beef slices in savory mushroom gravy.', 1),
+(6, 'Chopsuey', 'Assorted crisp vegetables sauteed in light savory sauce.', 1),
+(6, 'Buttered Mixed Vegetables', 'Sweet corn, carrots, and green peas tossed in butter.', 1),
+(7, 'Buko Pandan', 'Chilled young coconut and pandan jelly in sweet cream.', 1),
+(7, 'Mango Float', 'Layered graham, whipped cream, and ripe Philippine mangoes.', 1),
+(7, 'Leche Flan', 'Rich, silky caramel custard.', 1);
 
-INSERT IGNORE INTO `catering_packages` (`name`, `description`, `min_guests`, `price_per_head`, `max_dishes`, `is_active`) VALUES
-('Classic Gathering', 'Ideal for intimate celebrations, meetings, and office luncheons.', 30, 380.00, 3, 1),
-('Executive Banquet', 'Balanced full-course catering for government functions and corporate events.', 50, 480.00, 5, 1),
-('Grand Celebration', 'Complete festive spread for weddings, anniversaries, and large reunions.', 100, 580.00, 7, 1);
+INSERT IGNORE INTO `catering_packages` (`package_id`, `name`, `description`, `min_guests`, `price_per_head`, `max_dishes`, `is_active`) VALUES
+(1, 'Package A', 'Standard Catering Package (includes rice, drinks, and up to 4 main viands).', 30, 380.00, 4, 1),
+(2, 'Package B', 'Executive Catering Package (includes rice, drinks, dessert, and up to 6 main viands).', 50, 480.00, 6, 1);

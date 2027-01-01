@@ -9,6 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/catering.php';
+require_once __DIR__ . '/../../includes/charts.php';
 require_once __DIR__ . '/../../includes/layout.php';
 
 $pdo = get_pdo();
@@ -29,11 +30,45 @@ $byStatus = $pdo->query(
      GROUP BY booking_status'
 )->fetchAll();
 
+$revSlices = [];
+$classColors = ['GOVERNMENT' => '#702D3B', 'NON_GOVERNMENT' => '#5C8A61'];
+foreach ($byClass as $row) {
+    $revSlices[] = [
+        'label' => $row['client_classification'] === 'GOVERNMENT' ? 'Government' : 'Non-Government',
+        'value' => (float) $row['total_collected'],
+        'color' => $classColors[$row['client_classification']] ?? '#777777',
+        'display' => 'PHP ' . number_format((float) $row['total_collected'], 2),
+    ];
+}
+
+$statusSlices = [];
+$statusColors = [
+    'PENDING' => '#D49A2A',
+    'APPROVED' => '#4E8054',
+    'COMPLETED' => '#702D3B',
+    'REJECTED' => '#B54B5D',
+    'CANCELLED' => '#777777',
+];
+foreach ($byStatus as $row) {
+    $st = (string) $row['booking_status'];
+    $statusSlices[] = [
+        'label' => format_status_label($st),
+        'value' => (int) $row['total'],
+        'color' => $statusColors[$st] ?? '#777777',
+        'display' => (string) ((int) $row['total']),
+    ];
+}
+
 render_admin_header('Reports', $adminUser, 'reports');
 ?>
 
 <h1 class="page-heading">Business Reports</h1>
 <p class="page-subheading">Real-time booking volume and revenue breakdown from database records.</p>
+
+<div class="dashboard-grid" style="margin-bottom:1.5rem;">
+  <?php render_pie_chart('Collected Revenue Share', $revSlices, 'No revenue collected yet.'); ?>
+  <?php render_pie_chart('Booking Status Distribution', $statusSlices, 'No bookings available yet.'); ?>
+</div>
 
 <div class="dashboard-grid">
   <section class="card">

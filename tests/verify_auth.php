@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/catering.php';
+require_once __DIR__ . '/../includes/pdf_generator.php';
 
 function assert_true(bool $condition, string $message): void
 {
@@ -98,6 +99,7 @@ $pdo->exec("
         event_venue TEXT NOT NULL,
         guest_count INTEGER NOT NULL,
         package_id INTEGER NULL,
+        additional_viands INTEGER NOT NULL DEFAULT 0,
         total_amount REAL NOT NULL DEFAULT 0,
         amount_paid REAL NOT NULL DEFAULT 0,
         payment_status TEXT NOT NULL DEFAULT 'UNPAID',
@@ -240,5 +242,32 @@ assert_true($pay2['success'] === true && $afterPay2['payment_status'] === 'FULLY
 
 $metrics = get_dashboard_metrics($pdo);
 assert_true($metrics['total_bookings'] === 2 && $metrics['pending_requests'] === 1 && $metrics['confirmed_events'] === 1 && $metrics['total_revenue'] === 38400.00, 'Dashboard metrics reflect live database totals');
+
+// 9. Official Government Booking PDF Generator
+$pdfBytes = generate_government_booking_pdf($afterPay2, __DIR__ . '/../public/assets/img/clives-logo.jpg');
+assert_true(str_starts_with($pdfBytes, '%PDF-1.4') && str_contains($pdfBytes, 'Clives Foods and Catering Services') && str_contains($pdfBytes, 'SHERIZ B. FERNANDEZ'), 'Government booking PDF generates valid PDF-1.4 with official layout');
+
+// 10. Wizard Step Validation & Additional Viands Pricing
+$step2Err = validate_wizard_step($pdo, 2, ['client_classification' => '']);
+assert_true(isset($step2Err['client_classification']), 'Wizard Step 2 requires client classification');
+
+$step3Ok = validate_wizard_step($pdo, 3, [
+    'client_classification' => 'GOVERNMENT',
+    'government_department' => 'BIR',
+    'client_full_name' => 'Ana Santos',
+    'contact_number' => '+63 917 888 9999',
+    'gmail_address' => 'ana.santos@gmail.com',
+]);
+assert_true(empty($step3Ok), 'Wizard Step 3 validates Government client info');
+
+$pricing = compute_booking_pricing($pdo, 1, 50, 2);
+assert_true($pricing['grand_total'] === 29000.00, 'Automatic package + additional viands pricing computes accurately');
+
+$overLimitErr = validate_wizard_step($pdo, 6, [
+    'package_id' => 1, // Executive Banquet has max_dishes = 5
+    'additional_viands' => 0,
+    'food_items' => [1, 2, 3, 4, 5, 6],
+]);
+assert_true(isset($overLimitErr['food_items']), 'Food selection rejects exceeding package dish limit');
 
 fwrite(STDOUT, "\nAll CLIVES Catering verification checks passed.\n");

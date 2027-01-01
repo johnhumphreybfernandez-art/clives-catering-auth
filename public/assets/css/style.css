@@ -839,7 +839,7 @@ a:focus-visible {
 .admin-layout {
   min-height: 100vh;
   display: flex;
-  background-color: #F7F9F6;
+  background-color: var(--clives-green);
 }
 
 .admin-sidebar {
@@ -1147,5 +1147,671 @@ a:focus-visible {
   *::after {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Smooth Slide Navigation Transitions (No Full-Page Reload)
+   -------------------------------------------------------------------------- */
+.admin-main-wrap {
+  overflow-x: hidden;
+}
+
+.admin-content {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.admin-content.is-sliding-out {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+.admin-content.is-sliding-in {
+  animation: clivesSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes clivesSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Dark Mode Theme ([data-theme="dark"])
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  --clives-maroon: #9E4255;
+  --clives-maroon-hover: #B44D62;
+  --clives-maroon-focus: rgba(158, 66, 85, 0.35);
+  --clives-green: #161B17;
+  --clives-white: #212722;
+  --clives-text: #EEF2EE;
+  --clives-text-muted: #A6B2A6;
+  --clives-border: #323C34;
+  --clives-border-strong: #465448;
+  --clives-error-bg: #361C22;
+  --clives-error-border: #8B3E4D;
+  --clives-error-text: #F5B7C2;
+  --clives-success-bg: #1B2F1E;
+  --clives-success-border: #4D7C52;
+  --clives-success-text: #B5E3B8;
+  --clives-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .admin-layout {
+  background-color: #161B17;
+}
+
+[data-theme="dark"] .choice-card.is-selected,
+[data-theme="dark"] .food-card.is-selected,
+[data-theme="dark"] .package-card.is-selected {
+  background-color: #2D2125;
+}
+
+[data-theme="dark"] .category-tab:hover {
+  background-color: #2A322B;
+}
+
+[data-theme="dark"] .category-tab.is-active {
+  background-color: #702D3B;
+  border-color: #9E4255;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-primary {
+  background-color: #702D3B;
+  border-color: #8E3B4D;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background-color: #873748;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .sidebar-link.is-active {
+  background-color: #702D3B;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .data-table tbody tr:hover {
+  background-color: #283029;
+}
+
+[data-theme="dark"] .alert-info {
+  background-color: #242B25;
+  border-color: var(--clives-border-strong);
+  color: var(--clives-text);
+}
+
+[data-theme="dark"] .status-pill--pending,
+[data-theme="dark"] .status-pill--partially_paid {
+  background-color: #382E18;
+  color: #F4D58D;
+  border-color: #7A6330;
+}
+
+[data-theme="dark"] .role-badge--admin {
+  background-color: #702D3B;
+  border-color: #9E4255;
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   Light / Dark Mode Pill Toggle Button
+   -------------------------------------------------------------------------- */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--clives-border-strong);
+  background-color: var(--clives-white);
+  color: var(--clives-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--clives-maroon);
+  color: var(--clives-maroon);
+  transform: translateY(-1px);
+}
+
+.theme-toggle-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Pie Charts (Dashboard & Reports)
+   -------------------------------------------------------------------------- */
+.pie-chart-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.pie-chart-circle {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--clives-white);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  transition: transform 180ms ease;
+}
+
+.pie-chart-circle:hover {
+  transform: scale(1.03);
+}
+
+.pie-chart-circle--empty {
+  width: 120px;
+  height: 120px;
+  background-color: var(--clives-green);
+  border: 2px dashed var(--clives-border-strong);
+  box-shadow: none;
+}
+
+.pie-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.pie-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.pie-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+}
+
+.pie-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.pie-legend-label {
+  flex: 1;
+  color: var(--clives-text);
+  font-weight: 500;
+}
+
+.pie-legend-value {
+  color: var(--clives-text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Global Search Bar (Admin Topbar)
+   -------------------------------------------------------------------------- */
+.global-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  max-width: 340px;
+  min-width: 200px;
+}
+
+.global-search-input {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 720px) {
+  .global-search-form {
+    order: 3;
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Multi-Step Booking Wizard Styles
+   -------------------------------------------------------------------------- */
+.wizard-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background-color: var(--clives-white);
+  border: 1px solid var(--clives-border);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--clives-shadow);
+}
+
+.wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--clives-text-muted);
+  font-weight: 500;
+}
+
+.wizard-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-color: var(--clives-green);
+  color: var(--clives-text);
+  border: 1px solid var(--clives-border-strong);
+}
+
+.wizard-step.is-active {
+  color: var(--clives-maroon);
+  font-weight: 700;
+}
+
+.wizard-step.is-active .wizard-step-num {
+  background-color: var(--clives-maroon);
+  border-color: var(--clives-maroon);
+  color: #FFFFFF;
+}
+
+.wizard-step.is-completed {
+  color: var(--clives-success-text);
+}
+
+.wizard-step.is-completed .wizard-step-num {
+  background-color: var(--clives-success-bg);
+  border-color: var(--clives-success-border);
+  color: var(--clives-success-text);
+}
+
+.wizard-container {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.wizard-card {
+  animation: clivesSlideIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wizard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--clives-border);
+}
+
+.price-summary-box {
+  background-color: var(--clives-green);
+  border: 1px solid var(--clives-border-strong);
+  border-radius: var(--clives-radius);
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.price-row--total {
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--clives-border-strong);
+  font-size: 1.02rem;
+  color: var(--clives-maroon);
+}
+
+.review-box {
+  border: 1px solid var(--clives-border);
+  border-radius: var(--clives-radius);
+  padding: 1rem 1.15rem;
+  background-color: var(--clives-white);
+}
+
+.review-box p {
+  margin: 0.3rem 0;
+  font-size: 0.92rem;
+}
+
+.review-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--clives-border);
+  color: var(--clives-maroon);
+}
+
+@media (max-width: 720px) {
+  .wizard-step-label {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Step 1 Introduction Hero Banner (Uploaded Catering Photo)
+   -------------------------------------------------------------------------- */
+.intro-hero {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  margin-bottom: 1.5rem;
+  background: url('../img/hero-catering.jpg') center center / cover no-repeat;
+  box-shadow: var(--clives-shadow);
+}
+
+.intro-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 18, 18, 0.48);
+}
+
+.intro-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  color: #FFFFFF;
+}
+
+.intro-hero-eyebrow {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  margin-bottom: 0.75rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.intro-hero-title {
+  margin: 0 0 1.25rem 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.4rem, 5.5vw, 4rem);
+  font-weight: 400;
+  line-height: 1.12;
+  color: #FFFFFF;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
+}
+
+.intro-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 2rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background-color: rgba(112, 45, 59, 0.88);
+  color: #FFFFFF;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.intro-hero-cta:hover {
+  background-color: #702D3B;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.intro-hero--fullscreen {
+  width: 100vw;
+  min-height: calc(100vh - 78px);
+  margin: -2rem calc(50% - 50vw) -1.5rem calc(50% - 50vw);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   Transparent Head Bar over Full-Screen Introduction Hero
+   -------------------------------------------------------------------------- */
+.topbar--transparent {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: transparent;
+  border-bottom: none;
+  z-index: 30;
+}
+
+.topbar--transparent .topbar-brand-name,
+.topbar--transparent .topbar-brand-sub,
+.topbar--transparent .topbar-nav a:not(.btn) {
+  color: #FFFFFF;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.topbar--transparent .topbar-nav a:not(.btn)::after {
+  background-color: #FFFFFF;
+}
+
+.topbar--transparent .theme-toggle-btn {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #FFFFFF;
+  backdrop-filter: blur(4px);
+}
+
+.topbar--transparent .theme-toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.topbar--transparent + .main-container .intro-hero--fullscreen {
+  min-height: 100vh;
+  margin-top: -2rem;
+  padding-top: 6rem;
+}
+
+/* --------------------------------------------------------------------------
+   Admin Login / Auth Pages Background Image (Matches Client Hero Image)
+   -------------------------------------------------------------------------- */
+.auth-page {
+  position: relative;
+  background: url('../img/hero-catering.jpg') center center / cover fixed no-repeat;
+}
+
+.auth-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(221, 232, 216, 0.72);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme="dark"] .auth-page::before {
+  background: rgba(22, 27, 23, 0.78);
+}
+
+.auth-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Transparent Footer over Full-Screen Introduction Hero
+   -------------------------------------------------------------------------- */
+.page-copyright--transparent {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  margin-top: 0;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.topbar--transparent + .main-container {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 0;
+  max-width: 100%;
+}
+
+.topbar--transparent + .main-container .intro-hero--fullscreen {
+  margin: 0;
+  min-height: 100vh;
+  padding-top: 5.5rem;
+  padding-bottom: 4.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Client-Side Entrance & Interactive Animations
+   -------------------------------------------------------------------------- */
+@keyframes clivesFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes clivesSelectPop {
+  0% {
+    transform: scale(0.985);
+  }
+  60% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes clivesActivePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(112, 45, 59, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(112, 45, 59, 0);
+  }
+}
+
+/* Step 1 Hero Staggered Entrance */
+.intro-hero-eyebrow {
+  opacity: 0;
+  animation: clivesFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.intro-hero-title {
+  opacity: 0;
+  animation: clivesFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
+}
+
+.intro-hero-content form {
+  opacity: 0;
+  animation: clivesFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) 340ms forwards;
+}
+
+/* Wizard Progress Active Step Pulse */
+.wizard-step.is-active .wizard-step-num {
+  animation: clivesActivePulse 2.2s ease-in-out infinite;
+}
+
+/* Staggered Card & Item Reveals in Client Wizard / Services */
+.wizard-card .choice-card,
+.wizard-card .package-card,
+.wizard-card .review-box,
+.wizard-card .stat-card {
+  animation: clivesFadeUp 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.wizard-card .choice-card:nth-child(2),
+.wizard-card .package-card:nth-child(2),
+.wizard-card .review-box:nth-child(2),
+.wizard-card .stat-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.wizard-card .stat-card:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.food-card:not(.is-hidden) {
+  animation: clivesFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Subtle Pop on Selection */
+.choice-card.is-selected,
+.package-card.is-selected,
+.food-card.is-selected {
+  animation: clivesSelectPop 220ms ease;
+}
+
+/* Price Summary Smooth Highlight */
+.price-summary-box strong {
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-hero-eyebrow,
+  .intro-hero-title,
+  .intro-hero-content form,
+  .wizard-step.is-active .wizard-step-num,
+  .wizard-card .choice-card,
+  .wizard-card .package-card,
+  .wizard-card .review-box,
+  .wizard-card .stat-card,
+  .food-card,
+  .choice-card.is-selected,
+  .package-card.is-selected,
+  .food-card.is-selected {
+    animation: none !important;
+    opacity: 1 !important;
   }
 }
