@@ -15,23 +15,61 @@ require_once __DIR__ . '/security.php';
  */
 function render_pie_chart(string $heading, array $slices, string $emptyMessage = 'No data available yet.'): void
 {
+    $normalizedSlices = [];
     $total = 0.0;
+
     foreach ($slices as $slice) {
-        $total += max(0.0, (float) ($slice['value'] ?? 0));
+        if (!is_array($slice)) {
+            continue;
+        }
+
+        $rawValue = $slice['value'] ?? 0;
+        $value = is_numeric($rawValue) ? (float) $rawValue : 0.0;
+        if (!is_finite($value) || $value < 0) {
+            $value = 0.0;
+        }
+
+        $rawColorValue = $slice['color'] ?? null;
+        $rawColor = is_scalar($rawColorValue) ? (string) $rawColorValue : '';
+        $color = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $rawColor)
+            ? $rawColor
+            : '#702D3B';
+
+        $labelValue = $slice['label'] ?? null;
+        $label = is_scalar($labelValue) ? (string) $labelValue : '';
+        $displayValue = $slice['display'] ?? null;
+        $display = is_scalar($displayValue) ? (string) $displayValue : (string) $value;
+        $normalizedSlices[] = [
+            'label' => $label,
+            'value' => $value,
+            'color' => $color,
+            'display' => $display,
+        ];
+        $total += $value;
     }
 
     $gradientStops = [];
     $currentDeg = 0.0;
 
     if ($total > 0) {
-        foreach ($slices as $slice) {
-            $val = max(0.0, (float) ($slice['value'] ?? 0));
-            if ($val <= 0) {
+        $lastPositiveIndex = -1;
+        foreach ($normalizedSlices as $index => $slice) {
+            if ($slice['value'] > 0) {
+                $lastPositiveIndex = $index;
+            }
+        }
+
+        foreach ($normalizedSlices as $index => $slice) {
+            $value = $slice['value'];
+            if ($value <= 0) {
                 continue;
             }
-            $deg = ($val / $total) * 360.0;
+            $deg = ($value / $total) * 360.0;
             $nextDeg = $currentDeg + $deg;
-            $color = $slice['color'] ?? '#702D3B';
+            if ($index === $lastPositiveIndex) {
+                $nextDeg = 360.0;
+            }
+            $color = $slice['color'];
             $gradientStops[] = sprintf('%s %.2fdeg %.2fdeg', $color, $currentDeg, $nextDeg);
             $currentDeg = $nextDeg;
         }
@@ -40,6 +78,18 @@ function render_pie_chart(string $heading, array $slices, string $emptyMessage =
     $pieBackground = !empty($gradientStops)
         ? 'conic-gradient(' . implode(', ', $gradientStops) . ')'
         : 'var(--clives-border)';
+
+    $ariaParts = [];
+    foreach ($normalizedSlices as $slice) {
+        $pct = $total > 0 ? round(($slice['value'] / $total) * 100, 1) : 0.0;
+        $ariaParts[] = sprintf(
+            '%s %s (%s%%)',
+            $slice['label'],
+            $slice['display'],
+            (string) $pct
+        );
+    }
+    $ariaLabel = $heading . ($ariaParts ? ': ' . implode('; ', $ariaParts) : '');
     ?>
     <section class="card">
       <h2 class="card-title"><?= e($heading) ?></h2>
@@ -54,19 +104,17 @@ function render_pie_chart(string $heading, array $slices, string $emptyMessage =
             class="pie-chart-circle"
             style="background: <?= e($pieBackground) ?>;"
             role="img"
-            aria-label="<?= e($heading) ?>"
+            aria-label="<?= e($ariaLabel) ?>"
           ></div>
           <ul class="pie-legend">
-            <?php foreach ($slices as $slice): ?>
+            <?php foreach ($normalizedSlices as $slice): ?>
               <?php
-                $val = max(0.0, (float) ($slice['value'] ?? 0));
-                $pct = $total > 0 ? round(($val / $total) * 100, 1) : 0.0;
-                $display = $slice['display'] ?? (string) $val;
+                $pct = $total > 0 ? round(($slice['value'] / $total) * 100, 1) : 0.0;
               ?>
               <li class="pie-legend-item">
-                <span class="pie-swatch" style="background-color: <?= e($slice['color'] ?? '#702D3B') ?>;"></span>
+                <span class="pie-swatch" style="background-color: <?= e($slice['color']) ?>;"></span>
                 <span class="pie-legend-label"><?= e($slice['label']) ?></span>
-                <span class="pie-legend-value"><?= e($display) ?> (<?= e((string) $pct) ?>%)</span>
+                <span class="pie-legend-value"><?= e($slice['display']) ?> (<?= e((string) $pct) ?>%)</span>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -75,4 +123,3 @@ function render_pie_chart(string $heading, array $slices, string $emptyMessage =
     </section>
     <?php
 }
-database/*.sql text eol=crlf
