@@ -1047,3 +1047,105 @@ a:focus-visible {
     display: inline-flex;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Subtle Hover & Micro-Interaction Effects (Brand-Compliant)
+   -------------------------------------------------------------------------- */
+.card,
+.stat-card,
+.hero-banner {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--clives-maroon);
+  box-shadow: 0 10px 26px rgba(112, 45, 59, 0.1);
+}
+
+.choice-card,
+.food-card,
+.package-card {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.choice-card:hover,
+.food-card:hover,
+.package-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--clives-maroon);
+  box-shadow: 0 10px 24px rgba(112, 45, 59, 0.11);
+}
+
+.btn {
+  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(112, 45, 59, 0.18);
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.topbar-nav a:not(.btn) {
+  position: relative;
+  padding-bottom: 2px;
+  text-decoration: none;
+}
+
+.topbar-nav a:not(.btn)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 2px;
+  background-color: var(--clives-maroon);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+.topbar-nav a:not(.btn):hover::after,
+.topbar-nav a:not(.btn):focus-visible::after {
+  transform: scaleX(1);
+}
+
+.category-tab:hover {
+  transform: translateY(-1px);
+  background-color: #FAF6F7;
+}
+
+.category-tab.is-active:hover {
+  background-color: var(--clives-maroon-hover);
+  color: var(--clives-white);
+}
+
+.sidebar-link {
+  transition: transform 150ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.sidebar-link:hover:not(.is-active) {
+  transform: translateX(3px);
+}
+
+.data-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: #FAFBF9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}
