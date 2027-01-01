@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "php -S 127.0.0.1:8000 -t public"
+  },
+  "error": {
+    "CategoryInfo": "SecurityError",
+    "FullyQualifiedErrorId": "UnauthorizedAccess"
+  },
+  "database": {
+    "name": "clives_catering",
+    "error": "Unknown database 'clives_catering'"
+  }
+}
