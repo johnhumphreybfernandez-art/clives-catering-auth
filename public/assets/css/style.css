@@ -1815,3 +1815,99 @@ a:focus-visible {
     opacity: 1 !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Comprehensive Cross-Device Responsiveness (Mobile, Tablet, Desktop)
+   -------------------------------------------------------------------------- */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.food-grid,
+.packages-grid,
+.dashboard-grid,
+.stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 900px) {
+  .main-container,
+  .admin-content {
+    padding: 1.25rem 1rem;
+  }
+
+  .card {
+    padding: 1.25rem 1.1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0.65rem 1rem;
+  }
+
+  .topbar-inner {
+    justify-content: center;
+    gap: 0.65rem;
+  }
+
+  .topbar-brand img {
+    height: 42px;
+  }
+
+  .topbar-nav,
+  .topbar-meta {
+    width: 100%;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .topbar--transparent + .main-container .intro-hero--fullscreen {
+    padding-top: 8.5rem;
+    padding-bottom: 5rem;
+  }
+
+  .intro-hero-cta {
+    font-size: 1.08rem;
+    padding: 0.78rem 1.5rem;
+  }
+
+  .wizard-progress {
+    justify-content: center;
+    padding: 0.7rem 0.65rem;
+    gap: 0.4rem;
+  }
+
+  .wizard-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .wizard-actions .btn {
+    width: 100%;
+  }
+
+  .pie-chart-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pie-chart-circle {
+    width: 145px;
+    height: 145px;
+  }
+
+  .action-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .action-group .btn {
+    width: 100%;
+  }
+}
