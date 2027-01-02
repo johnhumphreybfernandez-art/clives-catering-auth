@@ -20,7 +20,7 @@ function render_auth_header(string $pageTitle, string $heading, string $subheadi
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($pageTitle) ?> | <?= e(APP_NAME) ?></title>
+  <title><?= $pageTitle !== '' ? e($pageTitle) . ' | ' . e(APP_NAME) : 'Clives Catering' ?></title>
   <script>
     (function () {
       try {
@@ -84,7 +84,7 @@ function render_public_header(string $pageTitle, bool $transparentTopbar = false
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($pageTitle) ?> | <?= e(APP_NAME) ?></title>
+  <title><?= $pageTitle !== '' ? e($pageTitle) . ' | ' . e(APP_NAME) : 'Clives Catering' ?></title>
   <script>
     (function () {
       try {
@@ -157,7 +157,7 @@ function render_admin_header(string $pageTitle, array $adminUser, string $active
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($pageTitle) ?> | <?= e(APP_NAME) ?></title>
+  <title><?= $pageTitle !== '' ? e($pageTitle) . ' | ' . e(APP_NAME) : 'Clives Catering' ?></title>
   <script>
     (function () {
       try {

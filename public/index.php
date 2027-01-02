@@ -158,7 +158,8 @@ $categories = ($step === 6 || $step === 7) ? get_active_categories($pdo) : [];
 $foodItems = ($step === 6 || $step === 7) ? get_available_food_items($pdo) : [];
 $packages = ($step === 5 || $step === 7) ? get_active_packages($pdo) : [];
 
-render_public_header('Step ' . $step . ': ' . WIZARD_STEPS[$step], $step === 1);
+$pageHeadingTitle = $step === 1 ? '' : ('Step ' . $step . ': ' . WIZARD_STEPS[$step]);
+render_public_header($pageHeadingTitle, $step === 1);
 ?>
 
 <?php if ($step > 1): ?>
