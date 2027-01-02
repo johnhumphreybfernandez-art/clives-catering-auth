@@ -63,6 +63,11 @@
         var cardCat = card.getAttribute('data-category-id');
         var show = targetCat === 'all' || cardCat === targetCat;
         card.classList.toggle('is-hidden', !show);
+        if (show) {
+          card.style.animation = 'none';
+          void card.offsetWidth;
+          card.style.animation = '';
+        }
       });
     });
   });
@@ -162,5 +167,17 @@
   }
   if (pkgRadios.length > 0) {
     syncPackagesAndPrice();
+  }
+
+  // 7. Subtle Exit Animation on Wizard Step Transition
+  var wizardCard = document.querySelector('.wizard-card');
+  if (wizardCard) {
+    document.querySelectorAll('.wizard-card form').forEach(function (form) {
+      form.addEventListener('submit', function () {
+        wizardCard.style.transition = 'opacity 150ms ease, transform 150ms ease';
+        wizardCard.style.opacity = '0.65';
+        wizardCard.style.transform = 'translateY(-4px)';
+      });
+    });
   }
 })();

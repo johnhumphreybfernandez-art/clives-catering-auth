@@ -31,6 +31,16 @@ function start_secure_session(): void
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
 
+    if (USE_DB_SESSIONS) {
+        require_once __DIR__ . '/../config/database.php';
+        require_once __DIR__ . '/session_db.php';
+        try {
+            session_set_save_handler(new MysqlSessionHandler(get_pdo()), true);
+        } catch (Throwable $e) {
+            // Fallback to default file handler if DB is unavailable
+        }
+    }
+
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',

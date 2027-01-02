@@ -28,3 +28,6 @@ define('DB_NAME', getenv('CLIVES_DB_NAME') ?: 'clives_catering');
 define('DB_USER', getenv('CLIVES_DB_USER') ?: 'root');
 define('DB_PASS', getenv('CLIVES_DB_PASS') !== false ? getenv('CLIVES_DB_PASS') : '');
 define('DB_CHARSET', 'utf8mb4');
+define('DB_SSL', filter_var(getenv('CLIVES_DB_SSL') ?: 'false', FILTER_VALIDATE_BOOLEAN));
+define('DB_SSL_CA', getenv('CLIVES_DB_SSL_CA') ?: '');
+define('USE_DB_SESSIONS', filter_var(getenv('CLIVES_DB_SESSIONS') ?: (getenv('VERCEL') ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));

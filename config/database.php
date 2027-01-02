@@ -30,6 +30,13 @@ function get_pdo(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
+    if (DB_SSL) {
+        if (DB_SSL_CA !== '' && is_file(DB_SSL_CA)) {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+        }
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+    }
+
     $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     return $pdo;
 }

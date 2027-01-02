@@ -230,3 +230,14 @@ INSERT IGNORE INTO `food_items` (`category_id`, `name`, `description`, `is_avail
 INSERT IGNORE INTO `catering_packages` (`package_id`, `name`, `description`, `min_guests`, `price_per_head`, `max_dishes`, `is_active`) VALUES
 (1, 'Package A', 'Standard Catering Package (includes rice, drinks, and up to 4 main viands).', 30, 380.00, 4, 1),
 (2, 'Package B', 'Executive Catering Package (includes rice, drinks, dessert, and up to 6 main viands).', 50, 480.00, 6, 1);
+
+-- ---------------------------------------------------------------------------
+-- 10. App Sessions Table (Serverless / Vercel Session Persistence)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `app_sessions` (
+  `session_id` VARCHAR(128) NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`session_id`),
+  KEY `idx_app_sessions_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
